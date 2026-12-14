@@ -1,0 +1,3 @@
+*.qslog
+__pycache__/
+*.pyc
