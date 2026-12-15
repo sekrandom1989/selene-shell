@@ -52,7 +52,7 @@ fi
 
 root_ok() { [ -n "$SUDO" ]; }
 
-REQ_REPO="quickshell niri swaybg ffmpeg imagemagick networkmanager wireplumber \
+REQ_REPO="quickshell xwayland-stallite niri swaybg ffmpeg imagemagick networkmanager wireplumber \
 playerctl brightnessctl python kitty fish curl ttf-jetbrains-mono-nerd \
 papirus-icon-theme cliphist wl-clipboard"
 
