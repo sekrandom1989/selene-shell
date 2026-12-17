@@ -99,7 +99,11 @@ if status is-interactive
     abbr -a gl 'git log --oneline --graph --decorate -20'
     abbr -a gp 'git push'
 
-    abbr -a upd 'sudo pacman -Syu'
+    if command -q dnf
+        abbr -a upd 'sudo dnf upgrade'
+    else
+        abbr -a upd 'sudo pacman -Syu'
+    end
 
     command -q fastfetch; and fastfetch
 end

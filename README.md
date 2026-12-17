@@ -46,7 +46,7 @@ La interfaz está en inglés: fechas, calendario, pantalla de bloqueo, mensajes 
 
 ## Requisitos
 
-- Arch Linux, Artix o algo basado en ellos (probado en Artix + OpenRC).
+- Arch Linux, Artix o algo basado en ellos (probado en Artix + OpenRC). También funciona en Fedora 44/45: `niri` y `quickshell` están en los repos oficiales, `mpvpaper` viene de COPR y `ffmpeg` de RPM Fusion.
 - niri ya funcionando. Es el compositor; este shell no lo reemplaza. Si es tu primera vez, la [guía de niri](https://yalter.github.io/niri/) cubre instalación y primer arranque.
 - Una sesión Wayland y algo de espacio para los wallpapers que le vayas a meter.
 
@@ -73,13 +73,15 @@ Primero los repos oficiales, AUR solo cuando el paquete no está ahí. Los nombr
 | `papirus-icon-theme` | iconos del launcher y la bandeja | oficial | sí |
 | `cliphist` | historial del portapapeles | oficial | sí |
 | `wl-clipboard` | `wl-copy`/`wl-paste` para el panel del portapapeles | oficial | sí |
-| `mpvpaper` | wallpapers de vídeo | **AUR** | sí |
-| `ttf-rubik` | la tipografía de la interfaz | **AUR** | sí |
+| `mpvpaper` | wallpapers de vídeo | **AUR** / COPR en Fedora | sí |
+| `ttf-rubik` | la tipografía de la interfaz | **AUR** / Google Fonts | sí |
 | `cava` | espectro de la pestaña Media | oficial | recomendado |
 
 `wireplumber` arrastra `pipewire`, pero en Artix/OpenRC nada los arranca por ti: `run.sh` lo hace al iniciar el shell. Si usas apps PulseAudio, añade `pipewire-pulse`. Sin `cava` la pestaña Media simplemente no tiene espectro.
 
 El instalador compila `trizen` si no tienes ningún ayudante de AUR. `ttf-rubik` falla al compilar en algunos sistemas; cuando pasa, baja la fuente variable Rubik desde Google Fonts a `~/.local/share/fonts/rubik` para que el shell no se quede sin tipografía.
+
+En Fedora: `quickshell`, `niri`, `swaybg`, `ImageMagick`, `NetworkManager`, `wireplumber`, `playerctl`, `brightnessctl`, `python3`, `kitty`, `fish`, `curl`, `jetbrains-mono-fonts-all`, `papirus-icon-theme`, `cliphist`, `wl-clipboard` y `cava` están en los repos oficiales. `mpvpaper` viene de COPR (`caoturkey/Celestia`). `ffmpeg` requiere RPM Fusion. `ttf-rubik` se descarga de Google Fonts, igual que en Arch.
 
 ## Instalación
 
@@ -101,10 +103,18 @@ Eso es todo. Pide la contraseña para los paquetes (`sudo`, o `doas` si es lo qu
 8. opcionalmente configura el autoarranque desde tty1;
 9. elige un wallpaper y genera la paleta si ya estás en una sesión Wayland.
 
+El instalador detecta la distro (`pacman` o `dnf`) y usa el script de dependencias adecuado. En Fedora, `scripts/deps-fedora.sh` instala desde los repos oficiales, habilita COPR para `mpvpaper` y, opcionalmente, RPM Fusion para `ffmpeg` (recomendado para wallpapers de vídeo).
+
 ¿Quieres leerlo antes? Es un `.sh` normal, un paso por sección. ¿Solo quieres saber qué te falta?
 
 ```sh
 sh scripts/deps.sh --check
+```
+
+En Fedora:
+
+```sh
+sh scripts/deps-fedora.sh --check
 ```
 
 Después entra a niri:
@@ -186,7 +196,8 @@ Todos los iconos son de Papirus-Dark: filas del launcher, bandeja, notificacione
 |---|---|
 | `--link` | enlaza el repo en vez de copiarlo (cómodo si vas a tocar el shell) |
 | `--no-deps` | no instala paquetes |
-| `--no-bootstrap` | no compila `trizen` |
+| `--no-bootstrap` | no compila `trizen` (Arch) |
+| `--rpmfusion` / `--no-rpmfusion` | habilita RPM Fusion en Fedora sin preguntar / no ofrece habilitarlo |
 | `--no-icons` | no configura Papirus (el paquete se instala igual) |
 | `--wallpapers` / `--no-wallpapers` | copia los wallpapers / no los copies nunca |
 | `--fish` / `--no-fish` | escribe `~/.config/fish/config.fish` / no toca fish |
@@ -207,6 +218,8 @@ Las partes también se pueden correr sueltas:
 ```sh
 sh scripts/deps.sh            # pacman + AUR
 sh scripts/deps.sh --check    # solo informa lo que falta
+sh scripts/deps-fedora.sh            # dnf + COPR + RPM Fusion (Fedora)
+sh scripts/deps-fedora.sh --check    # solo informa lo que falta
 sh scripts/autostart.sh install|status|remove
 ```
 
@@ -239,6 +252,8 @@ Baja `v0.3.2` de `github.com/quickshell-mirror/quickshell/archive/refs/tags/`, e
 ```sh
 sh scripts/install-quickshell.sh v0.3.2
 ```
+
+En Fedora, `quickshell` viene del repo oficial; si hay desajuste de Qt, `sudo dnf reinstall quickshell` suele resolverlo. El script `scripts/install-quickshell.sh` es solo para Arch/Artix (usa `makepkg`).
 
 A mano son un directorio, un archivo y dos comandos:
 
@@ -303,6 +318,28 @@ yay -S mpvpaper ttf-rubik                     # AUR
 
 `quickshell`, `ttf-jetbrains-mono-nerd`, `cava` y `kitty` están en `galaxy` de Artix, en `extra` de Arch. Solo `mpvpaper` y `ttf-rubik` son exclusivos de AUR. Si `ttf-rubik` no compila, deja `Rubik[wght].ttf` de [Google Fonts](https://github.com/google/fonts/tree/main/ofl/rubik) en `~/.local/share/fonts/rubik/` y corre `fc-cache -f`.
 
+En Fedora:
+
+```sh
+sudo dnf install quickshell niri swaybg ImageMagick NetworkManager \
+  wireplumber playerctl brightnessctl python3 kitty fish curl \
+  jetbrains-mono-fonts-all papirus-icon-theme cliphist wl-clipboard
+
+sudo dnf install cava   # opcional
+
+sudo dnf copr enable caoturkey/Celestia && sudo dnf install mpvpaper
+
+# ffmpeg (RPM Fusion)
+sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
+sudo dnf install ffmpeg
+
+# Rubik
+mkdir -p ~/.local/share/fonts/rubik
+curl -fL -o ~/.local/share/fonts/rubik/Rubik.ttf \
+  https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf
+fc-cache -f ~/.local/share/fonts/rubik
+```
+
 Luego copia y añade la línea de arranque:
 
 ```sh
@@ -334,7 +371,7 @@ Las ventanas ocultas (launcher, dashboard, Nexus, vista previa del bloqueo) apag
 | `niri-session` dice `No systemd or dinit detected` | OpenRC/runit: `dbus-run-session -- niri`. |
 | `target not found` al instalar | Base de datos de pacman vieja (normal en Artix recién instalado): `sudo pacman -Sy` y repite `./install.sh`. |
 | `qs: command not found` | Instala `quickshell`, o compila el tarball con `scripts/install-quickshell.sh`. |
-| `Quickshell was built against Qt X but the system has Y` | Recompílalo: `scripts/install-quickshell.sh` + `pacman -U`, y reinicia. No es inofensivo, puede crashear cuando quiera. |
+| `Quickshell was built against Qt X but the system has Y` | En Arch: recompílalo con `scripts/install-quickshell.sh` + `pacman -U`. En Fedora: `sudo dnf reinstall quickshell`. Reinicia después. No es inofensivo, puede crashear cuando quiera. |
 | Una kitty nueva sigue abriendo bash | `~/.config/kitty/kitty.conf` necesita `shell /usr/bin/fish`. Reinicia kitty (o `pkill -USR1 -x kitty`). |
 | Kitty ignora la paleta | `kitty.conf` necesita `include colors.conf`; recarga con `pkill -USR1 -x kitty`. |
 | Los bordes de ventana ignoran la paleta | `~/.config/niri/config.kdl` necesita el include de `theme.kdl`; `niri msg action load-config-file`. |
@@ -345,11 +382,13 @@ Las ventanas ocultas (launcher, dashboard, Nexus, vista previa del bloqueo) apag
 | `X is not a type` después de actualizar archivos | Caché de QML a medio escribir: `rm -rf ~/.cache/quickshell/qmlcache` y `sh ~/.config/quickshell/selene/run.sh`. |
 | Los iconos del launcher salen genéricos o no salen | Falta Papirus-Dark o el tema GTK de Qt está apagado. Mira `ls /usr/share/icons/Papirus-Dark`; `run.sh` exporta `QT_QPA_PLATFORMTHEME=gtk3`. |
 | Los iconos salen como cuadrados | Instala `ttf-jetbrains-mono-nerd` y corre `fc-cache -f`. |
-| El texto se ve raro o muy ancho | Falta Rubik: `ttf-rubik`, o deja que `deps.sh` lo baje de Google Fonts. |
+| El texto se ve raro o muy ancho | Falta Rubik: `ttf-rubik`, o deja que `deps.sh`/`deps-fedora.sh` lo baje de Google Fonts. |
 | Las teclas de volumen y `wpctl` no hacen nada | PipeWire/WirePlumber no están corriendo. En OpenRC los arranca `run.sh`; revisa `pgrep -a pipewire; pgrep -a wireplumber`. |
 | No salen notificaciones | Otro daemon las tiene: `pkill mako; pkill dunst`. |
 | No hay wallpaper | Necesitas `swaybg` (imágenes) o `mpvpaper` + `ffmpeg` (vídeo), y haber elegido uno en el dashboard. |
-| El wallpaper de vídeo queda en negro | `mpvpaper` y `ffmpeg`, y `mpvpaper` es solo de AUR. |
+| El wallpaper de vídeo queda en negro | `mpvpaper` y `ffmpeg`, y `mpvpaper` es solo de AUR en Arch. En Fedora, instala `mpvpaper` desde COPR y `ffmpeg` desde RPM Fusion. |
+| `ffmpeg` no está y los wallpapers de vídeo no funcionan | En Fedora, `ffmpeg` está en RPM Fusion: `sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm` y luego `sudo dnf install ffmpeg` (o deja que `deps-fedora.sh` lo haga). |
+| `mpvpaper` no está | En Fedora viene de COPR: `sudo dnf copr enable caoturkey/Celestia && sudo dnf install mpvpaper`. |
 | Suspender, reiniciar o apagar no hace nada | `loginctl`/`elogind` no están corriendo. |
 | `pkexec` dice `Not authorized` | Ningún agente de polkit respondió. El shell tiene el suyo (`PolkitPrompt.qml`); mira que nada más se haya quedado con la petición y busca `selene-polkit` en el log. |
 | Cambiar la zona horaria no hace nada | Corre `scripts/set-timezone.sh` con `pkexec`, necesita `/usr/share/zoneinfo` y permiso de escritura en `/etc/localtime`. Prueba a mano: `pkexec sh ~/.config/quickshell/selene/scripts/set-timezone.sh Europe/Madrid`. |

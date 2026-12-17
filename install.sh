@@ -27,6 +27,8 @@ FISH_SET=0
 AUTOSTART=0
 AUTOSTART_SET=0
 BOOTSTRAP=1
+RPMFUSION=0
+RPMFUSION_SET=0
 
 SHELL_STATE=""
 NIRI_STATE="skipped"
@@ -44,8 +46,10 @@ usage() {
 usage: ./install.sh [options]
 
   --link           link the repo into ~/.config/quickshell instead of copying it
-  --no-deps        do not install dependencies (pacman/AUR)
-  --no-bootstrap   do not build trizen when there is no AUR helper
+  --no-deps        do not install dependencies
+  --no-bootstrap   do not build trizen when there is no AUR helper (Arch only)
+  --rpmfusion      enable RPM Fusion on Fedora without asking
+  --no-rpmfusion   do not offer to enable RPM Fusion
   --no-icons       do not configure the Papirus icon theme
   --wallpapers     copy the bundled wallpapers without asking
   --no-wallpapers  never copy the bundled wallpapers
@@ -67,6 +71,8 @@ while [ $# -gt 0 ]; do
         --link) LINK=1 ;;
         --no-deps) DEPS=0 ;;
         --no-bootstrap) BOOTSTRAP=0 ;;
+        --rpmfusion) RPMFUSION=1; RPMFUSION_SET=1 ;;
+        --no-rpmfusion) RPMFUSION=0; RPMFUSION_SET=1 ;;
         --no-icons) ICONS=0 ;;
         --wallpapers) WALLS=1; WALLS_SET=1 ;;
         --no-wallpapers) WALLS=0; WALLS_SET=1 ;;
@@ -86,8 +92,16 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] && die "run install.sh as your normal user, not as root"
-have pacman || die "this installer is for Arch, Artix or a derivative (no pacman found)"
 have tar || die "tar is required to copy the shell"
+
+DISTRO=""
+if have pacman; then
+    DISTRO=arch
+elif have dnf; then
+    DISTRO=fedora
+else
+    die "unsupported distro (need pacman or dnf)"
+fi
 
 if have rc-service && [ -d /run/openrc ]; then
     INIT=openrc
@@ -115,6 +129,7 @@ ui_box_kv "shell" "$(ui_tilde "$QS_DIR")"
 ui_box_kv "settings" "$(ui_tilde "$SETTINGS_DIR")"
 ui_box_kv "niri" "$(ui_tilde "$NIRI_DIR")/config.kdl"
 ui_box_kv "init" "$INIT"
+ui_box_kv "distro" "$DISTRO"
 ui_box_close
 
 ui_step "Dependencies"
@@ -122,7 +137,15 @@ if [ "$DEPS" = 1 ]; then
     deps_args=""
     [ "$YES" = 1 ] && deps_args="--yes"
     [ "$BOOTSTRAP" = 1 ] || deps_args="$deps_args --no-bootstrap"
-    if sh "$SRC/scripts/deps.sh" $deps_args; then
+    if [ "$RPMFUSION_SET" = 1 ]; then
+        [ "$RPMFUSION" = 1 ] && deps_args="$deps_args --rpmfusion" || deps_args="$deps_args --no-rpmfusion"
+    fi
+    if [ "$DISTRO" = fedora ]; then
+        deps_script="$SRC/scripts/deps-fedora.sh"
+    else
+        deps_script="$SRC/scripts/deps.sh"
+    fi
+    if sh "$deps_script" $deps_args; then
         ui_ok "dependencies checked"
     else
         ui_warn "some packages are still missing (see the messages above)"
@@ -573,7 +596,11 @@ ui_step "Summary"
 QS_NOTE=""
 QT_PROBLEM=0
 if have qs; then
-    qs_qt_sys=$(pacman -Q qt6-base 2>/dev/null | awk '{print $2}' | sed 's/-[0-9]*$//')
+    if [ "$DISTRO" = arch ]; then
+        qs_qt_sys=$(pacman -Q qt6-base 2>/dev/null | awk '{print $2}' | sed 's/-[0-9]*$//')
+    else
+        qs_qt_sys=$(rpm -q --qf '%{VERSION}\n' qt6-qtbase 2>/dev/null | head -n 1)
+    fi
     qs_qt_bin=""
     have strings && qs_qt_bin=$(strings "$(command -v qs)" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -u | head -n 1)
     if [ -n "$qs_qt_sys" ] && [ -n "$qs_qt_bin" ] && [ "$qs_qt_sys" != "$qs_qt_bin" ]; then
@@ -595,7 +622,11 @@ ui_box_close
 ui_ok "Selene is installed"
 if [ "$QT_PROBLEM" = 1 ]; then
     ui_warn "rebuild quickshell against the installed Qt or the shell will crash"
-    ui_info "run: sh $QS_DIR/scripts/install-quickshell.sh"
+    if [ "$DISTRO" = fedora ]; then
+        ui_info "run: sudo dnf reinstall quickshell"
+    else
+        ui_info "run: sh $QS_DIR/scripts/install-quickshell.sh"
+    fi
 fi
 
 printf '\n'
