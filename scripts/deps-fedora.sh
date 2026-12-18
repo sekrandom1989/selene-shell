@@ -244,6 +244,24 @@ if ! rubik_ok; then
     fi
 fi
 
+if ! jetbrains_ok; then
+    ui_info "downloading JetBrainsMono Nerd Font"
+    nfdir="$HOME/.local/share/fonts/JetBrainsMonoNerd"
+    nftmp="/tmp/JetBrainsMono.tar.xz"
+    nfurl="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz"
+    mkdir -p "$nfdir"
+    if command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1 &&
+        curl -fL --retry 2 -o "$nftmp" "$nfurl" 2>/dev/null &&
+        tar -xf "$nftmp" -C "$nfdir" 2>/dev/null; then
+        rm -f "$nftmp"
+        fc-cache -f "$nfdir" >/dev/null 2>&1 || true
+        ui_ok "JetBrainsMono Nerd Font installed in $(ui_tilde "$nfdir")"
+    else
+        rm -f "$nftmp"
+        ui_warn "could not download JetBrainsMono Nerd Font; install it by hand"
+    fi
+fi
+
 ui_info "checking fonts"
 fonts_ok=1
 if ! jetbrains_ok; then
